@@ -254,7 +254,7 @@
                             }
                             else if(key=="phone")
                             {
-                                let phoneCheck=/^[0-9]+$/
+                                let phoneCheck=/^[0-9]{10}$/
                                 if ((phoneCheck.test(this.order[key]))===false)
                                 {
                                     flagged=true;
