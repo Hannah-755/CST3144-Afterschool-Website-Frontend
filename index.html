@@ -277,13 +277,16 @@
                 submitForm:async function()
                 {
                     alert("Form submitted");
-                    let response=await fetch("http://localhost:3000/order",
+                    let response=await fetch("http://localhost:3000/api/order",
                     {
                         method: 'POST',
-                        body: JSON.stringify(this.cart)
-                    });
-                    this.cart=[];
-                    this.showProduct=false;
+                        body: JSON.stringify({test:"pleasb,,,,"})//JSON.stringify(this.cart)
+                    }).then
+                    {
+                        this.cart=[];
+                        this.showProduct=false;
+                    }
+                    
                 }
             },
             computed:
