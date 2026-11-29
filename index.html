@@ -76,7 +76,7 @@
             <div id="classContainer">
                 <div v-for="lesson in reorder" :key="lesson.id">
                     <div class="lessonBox">
-                        <image v-bind:src="'./images/'+lesson.subject+'.png'" class="lessonImage"></image>
+                        <image v-bind:src="'http://localhost:3000/images/'+lesson.subject+'.png'" class="lessonImage"></image>
                         <div class="lessonHead">
                             <i v-bind:class="lesson.icon"></i>
                             <h3>{{lesson.subject}}</h3>
@@ -174,7 +174,7 @@
             data: 
             {
                 sitename: "HORIZON ACADEMY",
-                lessons: lessons,
+                lessons: [],
                 cart: [],
                 total: 0,
                 search: "",
@@ -289,11 +289,32 @@
                         headers: {"Content-Type": "application/json"},  
                         body: JSON.stringify
                         ({
-                            name: this.order.firstName + this.order.lastName,
+                            name: this.order.firstName + " " + this.order.lastName,
                             order:this.cart
                         })
                     }).then
                     {
+                        let lessonIds=this.cart.map(lesson=>{
+                            console.log("lesson:",lesson)
+                            return {lesson:lesson._id,space:lesson.space}
+                        });
+
+                        async function updateLessons(id,space)
+                        {
+                            let updateResponse=await fetch("http://localhost:3000/api/collection/lessons/"+id,
+                            {
+                                method: 'PUT',
+                                headers: {"Content-Type": "application/json"},  
+                                body: JSON.stringify({space:space})
+                            })
+                        }
+                        
+                        for (lesson in lessonIds)
+                        {
+                            let currentLesson=lessonIds[lesson];
+                            await updateLessons(currentLesson.lesson,currentLesson.space);
+                        }
+                        
                         Object.keys(this.order).forEach(key=>
                         {
                             this.order[key]="";
@@ -301,7 +322,6 @@
                         this.cart=[];
                         this.showProduct=false;
                     }
-                    
                 }
             },
             computed:
@@ -359,6 +379,11 @@
                 {
                     return this.canOrder
                 }
+            },
+            async created()
+            {
+                let response=await fetch("http://localhost:3000/api/collection/lessons");
+                this.lessons=await response.json();
             }
         })
     </script>
