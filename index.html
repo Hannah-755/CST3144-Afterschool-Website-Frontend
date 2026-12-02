@@ -339,7 +339,6 @@
                         {
                             let currentLesson=lessonIds[lesson];
                             let amount=this.shortened[currentLesson.lesson].amount;
-                            console.log("Amount:",amount)
                             await updateLessons(currentLesson.lesson,currentLesson.space,currentLesson.enrolment,amount,this.siteLink);
                         }
                         
@@ -397,7 +396,6 @@
                         return Object.entries(dictionary).map(([key, value]) => ({ "product": key, "details": value }));
                     };
 
-                    console.log(this.shortened);
                     return convertArray(this.shortened);
                 },
                 calculateTotal:function()
