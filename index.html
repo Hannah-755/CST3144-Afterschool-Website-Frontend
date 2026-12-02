@@ -80,7 +80,7 @@
             <div id="classContainer">
                 <div v-for="lesson in reorder" :key="lesson.id">
                     <div class="lessonBox">
-                        <image v-bind:src="'http://localhost:3000/images/'+lesson.subject+'.png'" class="lessonImage"></image>
+                        <image v-bind:src="siteLink+'/images/'+lesson.subject+'.png'" class="lessonImage"></image>
                         <div class="lessonHead">
                             <i v-bind:class="lesson.icon"></i>
                             <h3>{{lesson.subject}}</h3>
@@ -115,7 +115,7 @@
                 <li class="checkoutItem">
                     <h3>
                         <i v-bind:class="product.details.icon"></i>
-                        {{product.product}} x{{product.details.amount}}
+                        {{product.details.subject}} x{{product.details.amount}}
                     </h3>
                     <em>Located at {{product.details.location}}, {{product.details.space}} seats available</em>
                     <br>
@@ -178,10 +178,12 @@
             el:"#app",
             data: 
             {
+                siteLink:"https://cst3144-afterschool-website-backend.onrender.com",
                 sitename: "HORIZON ACADEMY",
                 lessons: [],
                 teachers:[],
                 cart: [],
+                shortened:[],
                 total: 0,
                 search: "",
                 selected:"",
@@ -211,7 +213,7 @@
             {
                 findLessons: async function()
                 {
-                    let response=await fetch("http://localhost:3000/api/collection/lessons?search="+this.search);
+                    let response=await fetch(this.siteLink+"/api/collection/lessons?search="+this.search);
                     this.lessons=await response.json();
                 },
                 professor:function(id)
@@ -224,7 +226,7 @@
                 }, 
                 professor_filter: async function()
                 {
-                    let response=await fetch("http://localhost:3000/api/collection/lessons?search="+this.selected);
+                    let response=await fetch(this.siteLink+"/api/collection/lessons?search="+this.selected);
                     this.lessons=await response.json();
                 },
                 add_cart: function(lesson)
@@ -240,11 +242,11 @@
 
                     for(let i=0; i<quantity; i++)
                     {
-                        let toRemove=this.cart.find(product => product.id===lesson.details.id);
+                        let toRemove=this.cart.find(product => product._id===lesson.product);
                         let indexToRemove=this.cart.indexOf(toRemove);
                         this.cart.splice(indexToRemove,1);
 
-                        let toUpdate=this.lessons.find(product => product.id===lesson.details.id);
+                        let toUpdate=this.lessons.find(product => product._id===lesson.product);
                         toUpdate.space+=1;
                         
                         this.total-=toUpdate.price;
@@ -256,7 +258,7 @@
                 {
                     this.cart.forEach(item=>
                         {
-                            let toUpdate=this.lessons.find(lesson => lesson.id===item.id);
+                            let toUpdate=this.lessons.find(lesson => lesson._id===item._id);
                             toUpdate.space+=1;
                         }
                     );
@@ -303,36 +305,42 @@
                 submitForm:async function()
                 {
                     alert("Form submitted");
-                    let response=await fetch("http://localhost:3000/api/collection/orders",
+                    let response=await fetch(this.siteLink+"/api/collection/orders",
                     {
                         method: 'POST',
                         headers: {"Content-Type": "application/json"},  
                         body: JSON.stringify
                         ({
                             name: this.order.firstName + " " + this.order.lastName,
-                            order:this.cart
+                            order:this.cart.map(item => item._id)
                         })
                     }).then
                     {
-                        let lessonIds=this.cart.map(lesson=>{
-                            console.log("lesson:",lesson)
-                            return {lesson:lesson._id,space:lesson.space}
+                        let lessonIds=this.cart.map(lesson=>
+                        {
+                            return {lesson:lesson._id,space:lesson.space,enrolment:lesson.enrolment}
                         });
 
-                        async function updateLessons(id,space)
+                        async function updateLessons(id,space,enrolment,add,link)
                         {
-                            let updateResponse=await fetch("http://localhost:3000/api/collection/lessons/"+id,
+                            let updateResponse=await fetch(link+"/api/collection/lessons/"+id,
                             {
                                 method: 'PUT',
                                 headers: {"Content-Type": "application/json"},  
-                                body: JSON.stringify({space:space})
+                                body: JSON.stringify(
+                                    {
+                                        space:space,
+                                        enrolment:enrolment+add
+                                    })
                             })
                         }
                         
                         for (lesson in lessonIds)
                         {
                             let currentLesson=lessonIds[lesson];
-                            await updateLessons(currentLesson.lesson,currentLesson.space);
+                            let amount=this.shortened[currentLesson.lesson].amount;
+                            console.log("Amount:",amount)
+                            await updateLessons(currentLesson.lesson,currentLesson.space,currentLesson.enrolment,amount,this.siteLink);
                         }
                         
                         Object.keys(this.order).forEach(key=>
@@ -370,12 +378,12 @@
                 },
                 cartShorten:function()
                 {
-                    let shortened = this.cart.reduce((acc, product) => {
-                        amt=acc[product.subject] ? amt=acc[product.subject]['amount'] : 0;
+                    this.shortened = this.cart.reduce((acc, product) => {
+                        amt=acc[product._id] ? amt=acc[product._id]['amount'] : 0;
                         amt+=1;
-                        acc[product.subject] = 
+                        acc[product._id] = 
                         {
-                            id:product.id,
+                            subject:product.subject,
                             amount:amt,
                             location:product.location,
                             space:product.space,
@@ -389,7 +397,8 @@
                         return Object.entries(dictionary).map(([key, value]) => ({ "product": key, "details": value }));
                     };
 
-                    return convertArray(shortened);
+                    console.log(this.shortened);
+                    return convertArray(this.shortened);
                 },
                 calculateTotal:function()
                 {
@@ -402,10 +411,10 @@
             },
             async created()
             {
-                let lessonsResponse=await fetch("http://localhost:3000/api/collection/lessons");
+                let lessonsResponse=await fetch(this.siteLink+"/api/collection/lessons");
                 this.lessons=await lessonsResponse.json();
 
-                let teachersResponse=await fetch("http://localhost:3000/api/collection/teachers");
+                let teachersResponse=await fetch(this.siteLink+"/api/collection/teachers");
                 this.teachers=await teachersResponse.json();
             }
         })
