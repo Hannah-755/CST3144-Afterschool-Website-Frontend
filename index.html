@@ -4,14 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>After School Lessons</title>
-    <!--FUCK ask miss if we can use google apis-->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="index.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
-    <script src="lessons.js"></script>
 </head>
 </head>
 <body>
@@ -69,7 +67,13 @@
                         <input type="radio" id="descending" value="desc" v-model="orderBy">
                         <label for="descending">Descending</label>
                     </p>
-                    
+                </div>
+                <div id="filter" class="sideOptions">
+                    <select v-model="selected" v-on:change="professor_filter">
+                        <option value="">All</option>
+                        <option v-for="(teacher,key) in teachers"
+                        v-bind:value="teacher._id">{{teacher.honorific}}. {{teacher.first}} {{teacher.last}}</option>
+                    </select>
                 </div>
             </div>
 
@@ -86,6 +90,7 @@
                             <li>Location: {{lesson.location}}</li>
                             <li>Price: {{lesson.price}}</li>
                             <li>Space: {{lesson.space}}</li>
+                            <li>Professor: {{professor(lesson.teacherid)}}</li>
                         </ul>
 
                         <div class="ratings">
@@ -175,9 +180,11 @@
             {
                 sitename: "HORIZON ACADEMY",
                 lessons: [],
+                teachers:[],
                 cart: [],
                 total: 0,
                 search: "",
+                selected:"",
                 showProduct: false,
                 order:{
                     firstName:"",
@@ -205,6 +212,19 @@
                 findLessons: async function()
                 {
                     let response=await fetch("http://localhost:3000/api/collection/lessons?search="+this.search);
+                    this.lessons=await response.json();
+                },
+                professor:function(id)
+                {
+                    let professorFound=this.teachers.find(teacher=>teacher._id===id);
+                    if (professorFound!=undefined)
+                    {
+                        return `${professorFound.honorific}. ${professorFound.first} ${professorFound.last}`
+                    }
+                }, 
+                professor_filter: async function()
+                {
+                    let response=await fetch("http://localhost:3000/api/collection/lessons?search="+this.selected);
                     this.lessons=await response.json();
                 },
                 add_cart: function(lesson)
@@ -382,8 +402,11 @@
             },
             async created()
             {
-                let response=await fetch("http://localhost:3000/api/collection/lessons");
-                this.lessons=await response.json();
+                let lessonsResponse=await fetch("http://localhost:3000/api/collection/lessons");
+                this.lessons=await lessonsResponse.json();
+
+                let teachersResponse=await fetch("http://localhost:3000/api/collection/teachers");
+                this.teachers=await teachersResponse.json();
             }
         })
     </script>
